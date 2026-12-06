@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🌦️ Weather Forecast App</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+      background:
+        radial-gradient(circle at 10% 10%, #174a70, transparent 35%),
+        radial-gradient(circle at 90% 90%, #164e63, transparent 35%),
+        linear-gradient(135deg, #071426, #102b46);
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    h1 { font-size: 2.4rem; margin: 0 0 .25rem; }
+    .tagline { color: #b7cce2; margin: 0 0 1.25rem; }
+    hr { border: none; border-top: 1px solid rgba(255,255,255,.15); margin: 1.25rem 0; }
+
+    label { display: block; margin-bottom: .5rem; font-size: 14px; }
+
+    .search-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    input[type="text"] {
+      flex: 1 1 260px;
+      padding: 12px 16px;
+      font-size: 16px;
+      color: #fff;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 14px;
+      outline: none;
+    }
+    input[type="text"]::placeholder { color: rgba(255,255,255,.5); }
+    input[type="text"]:focus { border-color: #36a9d6; }
+
+    button {
+      padding: 10px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: #36a9d6;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: filter .15s;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.secondary { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
+
+    .glass-card {
+      background: rgba(255,255,255,.09);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 22px;
+      padding: 25px;
+      margin-top: 18px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.2);
+    }
+
+    .location { font-size: 1.5rem; font-weight: 700; margin: 0 0 .5rem; }
+    .condition { display: flex; align-items: center; gap: 4px; color: #b7cce2; font-size: 1.05rem; }
+    .condition img { width: 64px; height: 64px; }
+
+    .temperature { font-size: 65px; font-weight: 800; line-height: 1.1; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .metric {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .metric .label { color: #b7cce2; font-size: 14px; margin-bottom: 6px; }
+    .metric .value { font-size: 1.7rem; font-weight: 700; }
+
+    .alert { margin-top: 18px; padding: 14px 18px; border-radius: 14px; border: 1px solid; }
+    .alert.error { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.5); }
+    .alert.warning { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); }
+
+    .hidden { display: none; }
+
+    @media (max-width: 768px) {
+      .container { padding: 1rem; }
+      h1 { font-size: 1.9rem; }
+      .temperature { font-size: 45px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>🌦️ Weather Forecast App</h1>
+    <p class="tagline">Check real-time weather information</p>
+    <hr />
+
+    <label for="city">Enter your city</label>
+    <div class="search-row">
+      <input id="city" type="text" placeholder="Example: Tirupati" autocomplete="off" />
+      <button id="searchBtn" type="button">Get Weather</button>
+      <button id="locBtn" type="button" class="secondary">📍 My Location</button>
+    </div>
+
+    <div id="message" class="alert hidden" role="alert"></div>
+
+    <section id="result" class="hidden">
+      <div class="glass-card">
+        <p class="location" id="location"></p>
+        <div class="condition">
+          <img id="icon" alt="" />
+          <span id="condition"></span>
+        </div>
+        <div class="temperature" id="temp"></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="label">🤗 Feels Like</div><div class="value" id="feels"></div></div>
+        <div class="metric"><div class="label">💧 Humidity</div><div class="value" id="humidity"></div></div>
+        <div class="metric"><div class="label">🌬️ Wind Speed</div><div class="value" id="wind"></div></div>
+        <div class="metric"><div class="label">🔵 Pressure</div><div class="value" id="pressure"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const cityInput = $("city");
+    const searchBtn = $("searchBtn");
+    const locBtn = $("locBtn");
+    const message = $("message");
+    const result = $("result");
+
+    function showMessage(text, type = "error") {
+      message.textContent = text;
+      message.className = "alert " + type;
+    }
+
+    function clearMessage() {
+      message.className = "alert hidden";
+    }
+
+    function setLoading(loading) {
+      searchBtn.disabled = loading;
+      locBtn.disabled = loading;
+      searchBtn.textContent = loading ? "Loading…" : "Get Weather";
+    }
+
+    function render(d) {
+      $("location").textContent = `📍 ${d.city}, ${d.country}`;
+      $("icon").src = `https://openweathermap.org/img/wn/${d.icon}@2x.png`;
+      $("condition").textContent = d.condition;
+      $("temp").textContent = `${d.temp} °C`;
+      $("feels").textContent = `${d.feels_like} °C`;
+      $("humidity").textContent = `${d.humidity}%`;
+      $("wind").textContent = `${d.wind_speed} m/s`;
+      $("pressure").textContent = `${d.pressure} hPa`;
+      result.classList.remove("hidden");
+    }
+
+    async function fetchWeather(query) {
+      clearMessage();
+      setLoading(true);
+      try {
+        const res = await fetch("/api/weather?" + new URLSearchParams(query));
+        const data = await res.json();
+        if (!res.ok) {
+          result.classList.add("hidden");
+          showMessage(data.error || "Something went wrong.");
+          return;
+        }
+        render(data);
+      } catch (err) {
+        result.classList.add("hidden");
+        showMessage("Could not reach the server. Please check your connection.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function searchByCity() {
+      const city = cityInput.value.trim();
+      if (!city) {
+        result.classList.add("hidden");
+        showMessage("Please enter a city name.", "warning");
+        return;
+      }
+      fetchWeather({ city });
+    }
+
+    function searchByLocation() {
+      if (!navigator.geolocation) {
+        showMessage("Geolocation is not supported by your browser.", "warning");
+        return;
+      }
+      clearMessage();
+      setLoading(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => fetchWeather({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        () => {
+          setLoading(false);
+          showMessage("Location access was denied or unavailable.", "warning");
+        },
+        { timeout: 10000 }
+      );
+    }
+
+    searchBtn.addEventListener("click", searchByCity);
+    locBtn.addEventListener("click", searchByLocation);
+    cityInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchByCity(); });
+  </script>
+</body>
+</html>
