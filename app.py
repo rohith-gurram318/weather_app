@@ -2,12 +2,16 @@
 import streamlit as st
 import requests
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-# Load API key from .env
-load_dotenv()
+# Load .env from the same folder as app.py
+BASE_DIR = Path(__file__).resolve().parent
+ENV_PATH = BASE_DIR / ".env"
 
-API_KEY = os.getenv("OPENWEATHER_API_KEY")
+load_dotenv(dotenv_path=ENV_PATH, override=True)
+
+API_KEY = os.getenv("OPENWEATHER_API_KEY", "").strip()
 
 # Page configuration
 
